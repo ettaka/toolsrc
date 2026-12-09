@@ -189,7 +189,13 @@ def set_i3_config_symlink():
     e('ln -s ' + i3_config_target + ' ' + i3_config_path)
     print()
 
+def set_git_hooks():
+    # githooks/ refuses commits authored by or attributed to an AI agent (see AGENTS.md, "Git")
+    print("Enabling the repo's git hooks (core.hooksPath githooks) ...")
+    e(['git', '-C', working_dir, 'config', 'core.hooksPath', 'githooks'])
+
 def main():
+    set_git_hooks()
     create_nvim_conf_path()
     create_nvim_init_symlink()
     install_nvim_appimage(nvim_install_dir)

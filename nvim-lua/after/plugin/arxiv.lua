@@ -31,7 +31,7 @@ vim.keymap.set("n", "<leader>ap", function()
   vim.notify("Downloaded " .. id)
 end)
 
-vim.keymap.set("n", "<leader>aS", function() -- <leader>as is avante's "toggle suggestions"
+vim.keymap.set("n", "<leader>aS", function()
   local local_dir = PDF_DIR
   local remote_dir = "~/pkb/papers/pdfs/" -- on the phone (Termux, over ssh), not this machine's $PKB_ROOT
   local remote = "user@localhost"

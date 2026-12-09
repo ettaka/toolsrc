@@ -1,0 +1,17 @@
+#!/bin/sh
+# Refuse a commit whose author or committer is an AI agent or a bot.
+# Every commit in this repo carries the identity of the person who takes responsibility for it.
+# Enabled by `git config core.hooksPath githooks` (setup.py sets it).
+
+agent_re='claude|anthropic|openai|chatgpt|codex|copilot|gemini|\[bot\]|bot\b|@localhost'
+
+for who in AUTHOR COMMITTER; do
+    ident=$(git var "GIT_${who}_IDENT") || exit 1
+    ident=${ident% * *} # drop the timestamp and timezone
+    if printf '%s\n' "$ident" | grep -Eiq "$agent_re"; then
+        echo "pre-commit: refusing commit, $who is '$ident'." >&2
+        echo "Commit under the identity of the person responsible for the change:" >&2
+        echo "  git config user.name 'Your Name'; git config user.email you@example.com" >&2
+        exit 1
+    fi
+done

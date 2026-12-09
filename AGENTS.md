@@ -16,6 +16,7 @@ the multi-repo PKB stack that this repo loads and configures.
 | `tmux/tmux.conf`, `i3/config` | | symlinked to `~/.tmux.conf`, `~/.config/i3/config` |
 | `setup.py` | One-shot installer: nvim nightly appimage, symlinks, shell rc blocks, oh-my-zsh | run once from the repo root |
 | `install_nerd_font.sh` | JetBrainsMono Nerd Font (desktop and Termux) | |
+| `githooks/` | `pre-commit`, `commit-msg`: refuse commits by or attributed to an AI agent | `core.hooksPath` (set by `setup.py`) |
 | `pkb-dev/` | PKB development workspace tooling: `setup.sh`, smoke test, agent guide | |
 
 ### `nvim-lua/`
@@ -49,7 +50,7 @@ These variables are set outside this repo, in the machine-local shell rc:
 ## Keymap layout (leader is `\` on desktop, `,` on the phone)
 | Prefix | Use |
 |---|---|
-| `<leader>a…` | avante (`aa`, `ae`, `at`, `as`, …); `aS` arxiv PDF sync, `ap` arxiv download |
+| `<leader>a…` | arxiv: `aS` PDF sync, `ap` download |
 | `<leader>A` | Alpha dashboard in a split |
 | `<leader>c` | calendar, also in insert mode (calendar-nvim `setup{keymap, insert_mappings}`); `<leader>ca` is the LSP code action, so in LSP buffers `<leader>c` waits for the timeout |
 | `<leader>f…` | Telescope (`ff`, `fg`, `fb`, `fh`); `<leader>f` alone formats in LSP buffers |
@@ -72,8 +73,14 @@ No test suite covers the config as a whole. Use these checks:
 ## Git
 `origin` is `/srv/git/toolsrc.git`, the shared bare repo. `github` is fetch-only for claudebot. Keep all unpublished
 work on one branch, `fixes`, on top of `master`, and push it to `origin`; the owner reviews it and pushes to GitHub
-(see `pkb-dev/AGENTS.md`). Commits carry only the owner's identity (`user.*` in `.git/config`); do not add
-`Co-Authored-By` trailers or other AI attribution.
+(see `pkb-dev/AGENTS.md`).
+
+Every commit is authored and committed under the name of the person who takes responsibility for it, never under
+an agent's name. Use the identity in the repo's `.git/config` (`user.*`); do not override it with `--author`,
+`-c user.*` or `GIT_AUTHOR_*`/`GIT_COMMITTER_*`, and do not add `Co-Authored-By` trailers, "Generated with" lines or
+other AI attribution. If the repo has no `user.*` set, stop and ask the owner instead of committing. The hooks in
+`githooks/` enforce this (`git config core.hooksPath githooks`, done by `setup.py`); never bypass them with
+`--no-verify`.
 
 ## Open points
 - A few leader maps still wait for the timeout: `<leader>y`/`<leader>yy`, `<leader>p`/`<leader>pv`, and in LSP buffers

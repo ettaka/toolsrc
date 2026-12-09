@@ -51,13 +51,7 @@ vim.pack.add({
 
 vim.pack.add({
   'https://github.com/nvim-lua/plenary.nvim',
-  'https://github.com/MunifTanjim/nui.nvim',
   'https://github.com/MeanderingProgrammer/render-markdown.nvim',
-  "https://github.com/ColinKennedy/mega.logging",
-  "https://github.com/ColinKennedy/mega.cmdparse",
-  {
-    src = 'https://github.com/yetone/avante.nvim', -- need to run `cd "$(find ~/.local/share/nvim -type d -name "avante.nvim" 2>/dev/null | head -n 1)" && make` to install avante binary
-  },
 })
 
 -- PKB plugin stack (timestamps-nvim <- pkb-nvim <- calendar-nvim).
@@ -94,7 +88,7 @@ require("calendar").setup({
 
 -- Configure render-markdown
 require('render-markdown').setup({
-  file_types = { "markdown", "Avante" },
+  file_types = { "markdown" },
   -- 1. Ensure Insert mode ('i') is included so rendering stays active globally
   render_modes = { 'n', 'c', 't', 'i', 'v', 'V' }, 
   
