@@ -58,8 +58,14 @@ The PKB pieces in toolsrc are listed here. They are candidates to move into `pkb
 - `nvim-lua/lua/mount_phone.lua`: the phone MTP mount (`<leader>zm`), used by `sync_photos`.
 - `nvim-lua/after/plugin/{wiki_ref,duration_calculator,timelog,arxiv,telekasten}.lua`: helpers for writing notes.
 
-Syncing: the PKB itself is a git repo, synced between laptop and phone with `git push` over ssh (adb port
-forwarding for the phone). There is no sync code in nvim.
+Syncing: the PKB itself is a git repo, synced between laptop and phone with `git push` over ssh to the ssh host
+`phone` (`ssh/phone.conf`, included from `~/.ssh/config` by `setup.py`; remote e.g. `phone:pkb`). Its
+`ProxyCommand`, `nvim-lua/bin/phone-proxy`, picks the route: by default **Wi-Fi**, the phone being the laptop's
+default gateway (laptop on the phone's hotspot; the gateway of the default route on a Wi-Fi interface, else the
+first default route, else the first traceroute hop; `PHONE_HOST` overrides it); with `PHONE_LINK=usb`, `adb forward`
+of port 8022 and `localhost`. `HostKeyAlias phone` keeps one known_hosts entry for both. The nvim helpers
+(`sync_photos`, `takepicture`, arxiv `<leader>aS`) use the same route through `nvim-lua/lua/phone.lua`. There is no
+PKB sync code in nvim.
 
 Environment: `PKB_ROOT` (the notes dir), `DEVICE_IS_PHONE` (`"true"` on Termux; it also switches the leader key to
 `,`), `PKB_DEV_DIR` (load these clones instead of the GitHub copies).
@@ -129,13 +135,10 @@ Keep to these rules so they stay fixed:
 - Monthly/yearly recurrence clamps to the end of a short month, but the chain then stays on the clamped day
   (Jan 31 -> Feb 28 -> Mar 28; pinned by a test). Fixing it needs the intended day stored in the note, e.g. a new
   rule such as `recur::monthly_last`.
-- Wireless phone sync (planned). Today the laptop reaches the phone's Termux sshd (port 8022) only through
-  `adb forward` over USB. Idea, device to device only (no GitHub or other third parties):
-  - One ssh host alias `phone` whose `ProxyCommand` tries in order: USB (`adb forward tcp:8022 tcp:8022` when
-    `adb get-state` is `device`), then the phone's Wi-Fi address (a DHCP reservation on the home router, or a quick
-    scan of the subnet for port 8022), then the phone hotspot gateway when the laptop is on the hotspot.
-  - `HostKeyAlias phone` so the phone's host key is checked whatever address it was reached at.
-  - Point the PKB git remote, `sync_photos.lua` and `arxiv.lua` at `phone` instead of `localhost:8022`.
+- Wireless phone sync: done for the phone hotspot (`phone-proxy`, `PHONE_LINK=wifi`, the default) and USB
+  (`PHONE_LINK=usb`). Not done: reaching the phone on a shared Wi-Fi network (a DHCP reservation on the home router,
+  or a quick scan of the subnet for port 8022), which `PHONE_HOST` covers by hand for now; automatic fallback between
+  links (the link is chosen, not probed).
   - Phone: Termux:Boot starts `sshd`, `termux-wake-lock`, `PasswordAuthentication no`.
   - Considered and set aside: wireless adb (turns off on reboot or network change, random port), Tailscale (third-party
     coordination server), self-hosted WireGuard (needs a reachable endpoint; only useful off the home network),

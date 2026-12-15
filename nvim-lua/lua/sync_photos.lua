@@ -35,14 +35,9 @@ local function run(cmd, opts)
 end
 
 M.sync_photos = function(opts)
-  print("🔌 Forwarding adb port 8022...")
-  run({ "adb", "forward", "tcp:8022", "tcp:8022" })
-
+  local phone = require("phone")
   local home = vim.fn.expand("~")
   local localDir = home .. "/phone/photos/"
-  local remoteUser = "user"
-  local remoteHost = "localhost"
-  local remotePort = "8022"
   local remotePhotosDir = "/data/data/com.termux/files/home/storage/dcim/Camera/"
 
   local dates = {}
@@ -59,13 +54,14 @@ M.sync_photos = function(opts)
     vim.fn.mkdir(destDir, "p")
 
     -- FIX: make paths relative to "/"
-    local findCmd = {
-      "ssh", "-p", remotePort, remoteUser .. "@" .. remoteHost,
+    local findCmd = vim.list_extend({ "ssh" }, phone.ssh_opts())
+    vim.list_extend(findCmd, {
+      phone.remote,
       string.format(
         [[cd / && find %s -type f -newermt "%s 00:00:00" ! -newermt "%s 23:59:59" | sed 's|^/||']],
         remotePhotosDir, dateFolder, dateFolder
       )
-    }
+    })
 
     print("🔍 Finding files...")
     local fileList = run(findCmd)
@@ -88,8 +84,8 @@ M.sync_photos = function(opts)
       "-avz",
       "--no-relative",
       "--files-from=" .. tmpFile,
-      "-e", "ssh -p " .. remotePort,
-      remoteUser .. "@" .. remoteHost .. ":/",
+      "-e", phone.ssh_cmd(),
+      phone.remote .. ":/",
       destDir
     }
 

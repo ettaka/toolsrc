@@ -36,13 +36,14 @@ function M.sync_photos()
   local dest = vim.fn.expand("~/conference_photos/" .. today_dir() .. "/")
   vim.fn.mkdir(dest, "p")
 
+  local phone = require("phone")
   vim.fn.jobstart({
     "rsync","-az",
-    "-e","ssh -p 8022",
+    "-e",phone.ssh_cmd(),
     "--include=*/",
     "--include=" .. os.date("%Y%m%d") .. "*.jpg",
     "--exclude=*",
-    "user@localhost:/sdcard/DCIM/Camera/",
+    phone.remote .. ":/sdcard/DCIM/Camera/",
     dest
   }, {detach=true})
 end

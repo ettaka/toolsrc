@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# Connect stdin/stdout to the phone's Termux sshd. Used as an ssh ProxyCommand (see ssh/phone.conf), so that
+# `ssh phone`, `git push phone:pkb`, rsync and the nvim phone helpers all reach the phone the same way.
+#
+#   phone-proxy           relay to the phone (ProxyCommand)
+#   phone-proxy --where   print "<host> <port>" and exit (for checking the link)
+#
+# Environment:
+#   PHONE_LINK      wifi (default): the phone is this machine's default gateway (laptop on the phone's hotspot)
+#                   usb:            `adb forward` the port over USB and connect to localhost
+#   PHONE_HOST      wifi: use this address instead of the gateway
+#   PHONE_SSH_PORT  Termux sshd port on the phone (default 8022)
+set -u
+
+link=${PHONE_LINK:-wifi}
+port=${PHONE_SSH_PORT:-8022}
+
+die() { echo "phone-proxy: $*" >&2; exit 1; }
+
+# The phone's address: the gateway of the default route on a Wi-Fi interface (a VPN may add a default route
+# with a lower metric), else of the first default route, else the first traceroute hop.
+gateway() {
+  local gw="" first="" via dev
+  if command -v ip >/dev/null 2>&1; then
+    while read -r via dev; do
+      [ -n "$first" ] || first=$via
+      if [ -d "/sys/class/net/$dev/wireless" ]; then gw=$via; break; fi
+    done < <(ip -4 route show default 2>/dev/null |
+             awk '{ v = d = ""; for (i = 1; i < NF; i++) { if ($i == "via") v = $(i + 1); if ($i == "dev") d = $(i + 1) }
+                    if (v != "") print v, d }')
+    gw=${gw:-$first}
+  fi
+  if [ -z "$gw" ] && command -v traceroute >/dev/null 2>&1; then
+    gw=$(traceroute -n -m 1 -q 1 -w 1 1.1.1.1 2>/dev/null | awk 'NR > 1 && $2 ~ /^[0-9.]+$/ { print $2; exit }')
+  fi
+  [ -n "$gw" ] && echo "$gw"
+}
+
+case "$link" in
+  wifi)
+    host=${PHONE_HOST:-$(gateway)}
+    [ -n "$host" ] || die "no default gateway found; join the phone's hotspot, set PHONE_HOST, or use PHONE_LINK=usb"
+    ;;
+  usb)
+    command -v adb >/dev/null 2>&1 || die "adb not found (PHONE_LINK=usb)"
+    [ "$(adb get-state 2>/dev/null)" = device ] || die "no adb device connected (PHONE_LINK=usb)"
+    adb forward "tcp:$port" "tcp:$port" >/dev/null || die "adb forward tcp:$port failed"
+    host=localhost
+    ;;
+  *)
+    die "unknown PHONE_LINK '$link' (wifi or usb)"
+    ;;
+esac
+
+if [ "${1:-}" = --where ]; then
+  echo "$host $port"
+  exit 0
+fi
+
+if command -v nc >/dev/null 2>&1; then
+  exec nc "$host" "$port"
+fi
+# No netcat: relay through bash's /dev/tcp.
+exec 3<>"/dev/tcp/$host/$port" || die "cannot connect to $host:$port"
+cat <&3 &
+exec cat >&3

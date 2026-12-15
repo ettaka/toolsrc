@@ -34,21 +34,12 @@ end)
 vim.keymap.set("n", "<leader>aS", function()
   local local_dir = PDF_DIR
   local remote_dir = "~/pkb/papers/pdfs/" -- on the phone (Termux, over ssh), not this machine's $PKB_ROOT
-  local remote = "user@localhost"
-  local rsync_opts = "-avz --ignore-existing --partial -e 'ssh -p 8022'"
+  local phone = require("phone")
+  local remote = phone.remote
+  local rsync_opts = "-avz --ignore-existing --partial -e '" .. phone.ssh_cmd() .. "'"
 
   -- ensure local directory exists
   vim.fn.mkdir(local_dir, "p")
-
-  -- check adb device
-  local devices = vim.fn.system("adb devices")
-  if not devices:match("device") then
-    vim.notify("No adb device connected", vim.log.levels.ERROR)
-    return
-  end
-
-  -- forward port
-  vim.fn.system("adb forward tcp:8022 tcp:8022")
 
   -- sync commands
   local cmd1 = "rsync " .. rsync_opts .. " " .. remote .. ":" .. remote_dir .. " " .. local_dir

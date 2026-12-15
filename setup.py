@@ -22,6 +22,8 @@ bashrc_path = home_dir + "/.bashrc"
 zshrc_path = home_dir + "/.zshrc"
 i3_config_path = home_dir + "/.config/i3/config"
 i3_config_target = working_dir + "/i3/config"
+ssh_config_path = home_dir + "/.ssh/config"
+ssh_phone_conf = working_dir + "/ssh/phone.conf"
 
 def e(cmd):
     if type(cmd) == type([]):
@@ -194,6 +196,23 @@ def set_git_hooks():
     print("Enabling the repo's git hooks (core.hooksPath githooks) ...")
     e(['git', '-C', working_dir, 'config', 'core.hooksPath', 'githooks'])
 
+def set_ssh_phone_include():
+    # ssh host `phone` (ssh/phone.conf). Include must come before the first Host block, so it goes at the top.
+    include = "Include " + ssh_phone_conf + "\n"
+    print("Adding", include.strip(), "to", ssh_config_path, "...", end=' ')
+    content = ""
+    if os.path.exists(ssh_config_path):
+        with open(ssh_config_path) as f:
+            content = f.read()
+    if include in content:
+        print("already set")
+        return
+    os.makedirs(os.path.dirname(ssh_config_path), mode=0o700, exist_ok=True)
+    with open(ssh_config_path, "w") as f:
+        f.write(include + content)
+    os.chmod(ssh_config_path, 0o600)
+    print()
+
 def main():
     set_git_hooks()
     create_nvim_conf_path()
@@ -206,6 +225,7 @@ def main():
     set_shellrc('bash')
     set_shellrc('zsh')
     set_i3_config_symlink()
+    set_ssh_phone_include()
 
 
 if __name__ == "__main__":

@@ -18,6 +18,7 @@ the multi-repo PKB stack that this repo loads and configures.
 | `install_nerd_font.sh` | JetBrainsMono Nerd Font (desktop and Termux) | |
 | `githooks/` | `pre-commit`, `commit-msg`: refuse commits by or attributed to an AI agent | `core.hooksPath` (set by `setup.py`) |
 | `pkb-dev/` | PKB development workspace tooling: `setup.sh`, smoke test, agent guide | |
+| `ssh/phone.conf` | ssh host `phone` (the phone's Termux sshd) through `nvim-lua/bin/phone-proxy` | `Include` at the top of `~/.ssh/config` (set by `setup.py`) |
 
 ### `nvim-lua/`
 - `init.lua` requires `ettaka` (settings, mappings, packer, kqcircuits, clipboard) and a few top-level modules
@@ -26,9 +27,11 @@ the multi-repo PKB stack that this repo loads and configures.
   that need setup. Set `PKB_DEV_DIR` to load local PKB plugin clones.
 - `after/plugin/*.lua`: one file per feature or plugin. Each file defines its keymaps and user commands next to the
   code that uses them.
-- `lua/*.lua`: standalone modules for phone integration (`mount_phone`, `takepicture`, `sync_photos`).
+- `lua/*.lua`: standalone modules for phone integration (`mount_phone`, `takepicture`, `sync_photos`; `phone`
+  gives them the ssh options for the phone, the same route as the ssh host `phone`).
 - `bin/`: helpers that are added to `PATH`. For example, `e`/`sp`/`vsp` open a file in the surrounding nvim when run
-  from `:terminal`.
+  from `:terminal`; `phone-proxy` is the ssh `ProxyCommand` to the phone (Wi-Fi gateway by default,
+  `PHONE_LINK=usb` for adb forward; `phone-proxy --where` prints the address it would use).
 
 ### Environment the config expects
 These variables are set outside this repo, in the machine-local shell rc:
@@ -36,6 +39,8 @@ These variables are set outside this repo, in the machine-local shell rc:
 - `DEVICE_IS_PHONE`: `"true"` on Termux. It switches the leader key to `,` (otherwise `\`) and turns on Termux
   notifications.
 - `PKB_DEV_DIR` (optional): see `pkb-dev/AGENTS.md`.
+- `PHONE_LINK` (optional): `wifi` (default) or `usb`, the route to the phone's sshd; `PHONE_HOST` overrides the
+  Wi-Fi address (see `nvim-lua/bin/phone-proxy`).
 
 ## Conventions
 - Lua uses 2- or 4-space indentation; files vary, so match the file you edit. Show messages to the user with

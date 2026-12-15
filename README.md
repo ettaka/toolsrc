@@ -22,6 +22,8 @@ Environment, set in the machine's own shell rc:
 | `DEVICE_IS_PHONE` | `true` on Termux: leader `,` and phone notifications |
 | `KQC` | KQCircuits checkout (default `~/git/KQCircuits`) |
 | `PKB_DEV_DIR` | optional: load the PKB plugins from local clones (see `pkb-dev/`) |
+| `PHONE_LINK` | how the ssh host `phone` is reached: `wifi` (default; the phone is the default gateway, i.e. its hotspot) or `usb` (`adb forward`) |
+| `PHONE_HOST` | optional: the phone's address for `wifi` instead of the gateway |
 
 ## PKB plugins
 
