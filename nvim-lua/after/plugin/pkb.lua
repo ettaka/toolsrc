@@ -30,3 +30,9 @@ vim.api.nvim_create_autocmd("BufWritePost", {
     end
   end,
 })
+
+-- One-step sync with the other device: save PKB buffers, commit "update", pull --rebase, push (lua/pkb_sync.lua).
+vim.api.nvim_create_user_command("PKBSync", function() require("pkb_sync").sync() end,
+  { desc = "PKB: commit, pull --rebase and push the notes repo" })
+vim.keymap.set("n", "<leader>zs", function() require("pkb_sync").sync() end,
+  { desc = "PKB: sync notes (commit, pull, push)" })

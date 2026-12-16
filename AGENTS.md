@@ -27,6 +27,7 @@ the multi-repo PKB stack that this repo loads and configures.
   that need setup. Set `PKB_DEV_DIR` to load local PKB plugin clones.
 - `after/plugin/*.lua`: one file per feature or plugin. Each file defines its keymaps and user commands next to the
   code that uses them.
+- `lua/pkb_sync.lua`: `<leader>zs` / `:PKBSync`, the one-step git sync of the PKB.
 - `lua/*.lua`: standalone modules for phone integration (`mount_phone`, `takepicture`, `sync_photos`; `phone`
   gives them the ssh options for the phone, the same route as the ssh host `phone`).
 - `bin/`: helpers that are added to `PATH`. For example, `e`/`sp`/`vsp` open a file in the surrounding nvim when run
@@ -62,7 +63,7 @@ These variables are set outside this repo, in the machine-local shell rc:
 | `<leader>k…` | KQCircuits: `kl` open element, `ks` simulate, `kqc` :Kqc |
 | `<leader>t…` | tasks/time: `ts` timestamp, `td` duration, `tb` task backlinks |
 | `<leader>w…` | wiki references (`wm`, `wi`, `wr`) |
-| `<leader>z…` | notes: Telekasten (`zp` panel, `zf`, `zg`, `zd`, …; `zz` follows file links via `pkb.links`, else Telekasten), `zm` phone mount, `zl` time-log report (visual) |
+| `<leader>z…` | notes: Telekasten (`zp` panel, `zf`, `zg`, `zd`, …; `zz` follows file links via `pkb.links`, else Telekasten), `zm` phone mount, `zs` PKB git sync (`:PKBSync`), `zl` time-log report (visual) |
 | `<leader><space>` | floating terminal; `<leader><enter>` KQC run |
 
 ## Testing

@@ -53,19 +53,24 @@ are logged there.
 
 The PKB pieces in toolsrc are listed here. They are candidates to move into `pkb-nvim`.
 - `nvim-lua/lua/ettaka/packer.lua`: loads the plugins and calls `calendar.setup` with the pkb providers.
-- `nvim-lua/after/plugin/pkb.lua`: `notifier.setup{...}`, the startup scan, and `queue_rescan` of each saved note.
+- `nvim-lua/after/plugin/pkb.lua`: `notifier.setup{...}`, the startup scan, `queue_rescan` of each saved note, and
+  `<leader>zs` / `:PKBSync`.
+- `nvim-lua/lua/pkb_sync.lua`: one-step git sync of `$PKB_ROOT` (save, commit `update`, pull --rebase, push).
 - `nvim-lua/after/plugin/task_navigation.lua`: task ID jump, backlinks and insert (`<leader>jt`, `<leader>tb`, `<C-t>`).
 - `nvim-lua/lua/mount_phone.lua`: the phone MTP mount (`<leader>zm`), used by `sync_photos`.
 - `nvim-lua/after/plugin/{wiki_ref,duration_calculator,timelog,arxiv,telekasten}.lua`: helpers for writing notes.
 
 Syncing: the PKB itself is a git repo, synced between laptop and phone with `git push` over ssh to the ssh host
-`phone` (`ssh/phone.conf`, included from `~/.ssh/config` by `setup.py`; remote e.g. `phone:pkb`). Its
+`phone` (`ssh/phone.conf`, included from `~/.ssh/config` by `setup.py`; the remote is the bare repo `phone:git/pkb.git`, i.e. `~/git/pkb.git` in the Termux home). Its
 `ProxyCommand`, `nvim-lua/bin/phone-proxy`, picks the route: by default **Wi-Fi**, the phone being the laptop's
 default gateway (laptop on the phone's hotspot; the gateway of the default route on a Wi-Fi interface, else the
 first default route, else the first traceroute hop; `PHONE_HOST` overrides it); with `PHONE_LINK=usb`, `adb forward`
 of port 8022 and `localhost`. `HostKeyAlias phone` keeps one known_hosts entry for both. The nvim helpers
-(`sync_photos`, `takepicture`, arxiv `<leader>aS`) use the same route through `nvim-lua/lua/phone.lua`. There is no
-PKB sync code in nvim.
+(`sync_photos`, `takepicture`, arxiv `<leader>aS`) use the same route through `nvim-lua/lua/phone.lua`. In nvim,
+`<leader>zs` / `:PKBSync` (`nvim-lua/lua/pkb_sync.lua`) syncs in one step: it saves the modified buffers under
+`$PKB_ROOT`, commits everything as `update`, runs `git pull --rebase` and `git push` (to whatever the branch tracks),
+then reloads the unmodified note buffers and rescans the pulled notes. On a pull conflict it runs `rebase --abort`,
+keeps the local commit and pushes nothing.
 
 Environment: `PKB_ROOT` (the notes dir), `DEVICE_IS_PHONE` (`"true"` on Termux; it also switches the leader key to
 `,`), `PKB_DEV_DIR` (load these clones instead of the GitHub copies).

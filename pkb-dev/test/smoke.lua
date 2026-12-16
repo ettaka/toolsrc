@@ -122,6 +122,71 @@ vim.api.nvim_win_set_cursor(0, { 2, 7 })
 zz()
 eq("<leader>zz leaves [[page]] links to Telekasten", telekasten_calls, { "follow_link" })
 
+---------------------------------------------------------------- toolsrc pkb_sync (<leader>zs, :PKBSync)
+-- A bare repo stands in for the phone's ~/git/pkb.git; "laptop" and "other" are two clones of it.
+vim.env.GIT_CONFIG_GLOBAL, vim.env.GIT_CONFIG_NOSYSTEM = "/dev/null", "1"
+vim.env.GIT_AUTHOR_NAME, vim.env.GIT_AUTHOR_EMAIL = "t", "t@example.com"
+vim.env.GIT_COMMITTER_NAME, vim.env.GIT_COMMITTER_EMAIL = "t", "t@example.com"
+package.path = toolsrc .. "/nvim-lua/lua/?.lua;" .. package.path
+local sync = require("pkb_sync")
+local sd = root .. "/sync"
+local bare, laptop, other = sd .. "/pkb.git", sd .. "/laptop", sd .. "/other"
+local function sh(...)
+  local r = vim.system({ ... }, { text = true }):wait()
+  assert(r.code == 0, table.concat({ ... }, " ") .. ": " .. (r.stderr or ""))
+  return vim.trim(r.stdout or "")
+end
+vim.fn.mkdir(sd, "p")
+sh("git", "init", "-q", "--bare", "-b", "master", bare)
+sh("git", "clone", "-q", bare, laptop)
+vim.fn.writefile({ "a one" }, laptop .. "/a.md")
+vim.fn.writefile({ "b one" }, laptop .. "/b.md")
+sh("git", "-C", laptop, "add", "-A")
+sh("git", "-C", laptop, "commit", "-q", "-m", "init")
+sh("git", "-C", laptop, "push", "-q", "-u", "origin", "master")
+sh("git", "clone", "-q", bare, other)
+vim.fn.writefile({ "b from other" }, other .. "/b.md")
+sh("git", "-C", other, "commit", "-q", "-am", "other")
+sh("git", "-C", other, "push", "-q")
+
+local function run_sync()
+  local res
+  sync.sync({ root = laptop, on_done = function(ok, msg) res = { ok = ok, msg = msg } end })
+  vim.wait(10000, function() return res ~= nil end, 20)
+  return res or { ok = false, msg = "timeout" }
+end
+vim.cmd.edit(laptop .. "/b.md")
+local b_buf = vim.api.nvim_get_current_buf()
+vim.cmd.edit(laptop .. "/a.md")
+local a_buf = vim.api.nvim_get_current_buf()
+vim.api.nvim_buf_set_lines(a_buf, 0, -1, false, { "a edited on laptop" }) -- unsaved
+local res = run_sync()
+check("pkb_sync succeeds", res.ok, res)
+eq("pkb_sync saved the unsaved note and pushed it", sh("git", "-C", bare, "show", "master:a.md"), "a edited on laptop")
+eq("pkb_sync commit message", sh("git", "-C", bare, "log", "-1", "--format=%s", "master"), "update")
+eq("pkb_sync reloads an open note changed by the pull", vim.api.nvim_buf_get_lines(b_buf, 0, -1, false), { "b from other" })
+eq("pkb_sync keeps history linear", sh("git", "-C", bare, "rev-list", "--merges", "--count", "master"), "0")
+res = run_sync()
+check("pkb_sync with nothing to commit", res.ok and res.msg:find("nothing to commit", 1, true), res)
+
+-- Conflict: both sides edit the same line. The sync stops and leaves the repo usable, local commit kept.
+sh("git", "-C", other, "pull", "-q")
+vim.fn.writefile({ "a from other" }, other .. "/a.md")
+sh("git", "-C", other, "commit", "-q", "-am", "other 2")
+sh("git", "-C", other, "push", "-q")
+vim.api.nvim_buf_set_lines(a_buf, 0, -1, false, { "a conflicting edit" })
+res = run_sync()
+check("pkb_sync reports a pull conflict", not res.ok and res.msg:find("pull", 1, true), res)
+check("pkb_sync aborts the rebase after a conflict", vim.fn.isdirectory(laptop .. "/.git/rebase-merge") == 0
+  and vim.fn.isdirectory(laptop .. "/.git/rebase-apply") == 0)
+eq("pkb_sync keeps the local commit after a conflict", sh("git", "-C", laptop, "show", "HEAD:a.md"), "a conflicting edit")
+eq("pkb_sync pushes nothing after a conflict", sh("git", "-C", bare, "show", "master:a.md"), "a from other")
+vim.cmd("silent! %bwipeout!")
+
+dofile(toolsrc .. "/nvim-lua/after/plugin/pkb.lua")
+check("<leader>zs is mapped", vim.fn.maparg("<leader>zs", "n", false, true).desc ~= nil)
+check(":PKBSync exists", vim.fn.exists(":PKBSync") == 2)
+
 if notifier.timer then notifier.timer:stop(); notifier.timer:close() end
 
 io.stdout:write(("pkb smoke: %d passed, %d failed\n"):format(passes, failures))
